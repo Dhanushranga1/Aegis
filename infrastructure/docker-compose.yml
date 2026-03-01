@@ -1,0 +1,120 @@
+version: "3.9"
+
+# =============================================================================
+# Aegis Docker Compose — Full Stack Development / Demo Environment
+#
+# Services:
+#   postgres     - PostgreSQL database
+#   aegis-backend - Spring Boot API (port 8080)
+#   kong         - Kong Gateway (port 8000 external, 8001 admin)
+#   aegis-frontend - Next.js dashboard (port 3000)
+#
+# Usage:
+#   cp .env.example .env
+#   docker compose -f infrastructure/docker-compose.yml up
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL Database
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:15-alpine
+    container_name: aegis-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-aegis}
+      POSTGRES_USER: ${DB_USER:-aegis}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-aegis}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-aegis} -d ${DB_NAME:-aegis}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # Aegis Spring Boot Backend
+  # ---------------------------------------------------------------------------
+  aegis-backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: aegis-backend
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-aegis}
+      DB_USER: ${DB_USER:-aegis}
+      DB_PASSWORD: ${DB_PASSWORD:-aegis}
+      JWT_SECRET: ${JWT_SECRET:-changeme_replace_with_64_char_random_string}
+      AEGIS_AI_ENABLED: ${AEGIS_AI_ENABLED:-false}
+      AEGIS_AI_PROVIDER: ${AEGIS_AI_PROVIDER:-none}
+      AEGIS_AI_KEY: ${AEGIS_AI_KEY:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Kong Gateway
+  # ---------------------------------------------------------------------------
+  kong:
+    image: kong/kong-gateway:3.7
+    container_name: aegis-kong
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /etc/kong/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: "0.0.0.0:8001"
+    volumes:
+      - ./kong/kong.yml:/etc/kong/kong.yml:ro
+    ports:
+      - "8000:8000"   # Kong proxy (route traffic through here)
+      - "8001:8001"   # Kong admin API
+    depends_on:
+      aegis-backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # ---------------------------------------------------------------------------
+  # Aegis Next.js Frontend
+  # ---------------------------------------------------------------------------
+  aegis-frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: aegis-frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_WS_URL: ws://localhost:8080/ws
+    ports:
+      - "3000:3000"
+    depends_on:
+      aegis-backend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  default:
+    name: aegis-network
