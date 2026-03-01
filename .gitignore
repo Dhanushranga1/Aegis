@@ -1,0 +1,96 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Spring Boot
+*.log
+spring.log
+
+# Node.js / npm
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.npm
+
+# Next.js
+frontend/.next/
+frontend/out/
+frontend/.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment / Secrets
+.env
+.env.*
+!.env.example
+*.env
+
+# IDE
+.idea/
+*.iml
+*.iws
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V8
+.Trashes
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+# Docker
+docker-compose.override.yml
+
+# Gradle (if ever switched)
+.gradle/
+build/
+
+# Compiled class files
+*.class
+
+# Package files
+*.jar
+*.war
+*.ear
+
+# Test output
+surefire-reports/
+failsafe-reports/
+
+# Coverage
+jacoco.exec
+*.exec
+coverage/
+.nyc_output/
+
+# Misc
+*.swp
+*.swo
+HELP.md
+
+# Project-internal tooling (not part of the codebase)
+CLAUDE.md
+.claude/
+docs/Aegis_Project_Plan.md
+docs/Phase_Wise_Plan.md
+docs/Swagger_Generation.md
